@@ -828,7 +828,7 @@ _L2_PROMPT = (
 _L3_PROMPT = (
     _PROMPT_PREAMBLE
     + " Task: an architecture-level explanation of the scope. Explain why the folder structure "
-    "looks the way it does, grounded in the topology profile. Give structural_evidence entries "
+    "looks the way it does, grounded in the topology profile. Give 3 to 10 key structural_evidence entries (at most 20) "
     "that are exact entries of topology.evidence or paths listed in eligible_paths. Give one "
     "to three alternative architectures, each different from the detected pattern, and "
     "reference only evidence paths and spec excerpts present in the slice. Set spec_rationale "
