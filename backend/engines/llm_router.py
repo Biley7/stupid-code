@@ -322,7 +322,16 @@ class LLMRouter:
                         client.chat.completions.create(
                             model=self._settings.ollama_model,
                             messages=messages,
-                            response_format={"type": "json_object"},
+                            response_format={
+                                "type": "json_schema",
+                                "json_schema": {
+                                    "name": response_model.__name__,
+                                    "strict": True,
+                                    "schema": response_model.model_json_schema(),
+                                },
+                            },
+                            reasoning_effort="none",
+                            temperature=0,
                         ),
                         _PROVIDER_TIMEOUT_SECONDS,
                     )

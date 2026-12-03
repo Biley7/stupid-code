@@ -49,7 +49,7 @@ class Services:
     ) -> Services:
         """Wire the engines over the given cache, router, and clock."""
         mastery = MasteryEngine(cache, router, clock)
-        pedagogy = PedagogyEngine(cache, router)
+        pedagogy = PedagogyEngine(cache, router, llm_timeout_seconds=65.0)
         dissection = DissectionService(cache, pedagogy, mastery)
         return cls(
             cache=cache,

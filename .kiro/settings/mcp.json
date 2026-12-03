@@ -1,10 +1,10 @@
 {
   "mcpServers": {
     "stupid-code": {
-      "command": "/Users/binayakroy/stupid-code/.venv/bin/python",
-      "args": ["/Users/binayakroy/stupid-code/backend/mcp_server/server.py"],
+      "command": ".venv/bin/python",
+      "args": ["backend/mcp_server/server.py"],
       "env": {
-        "PYTHONPATH": "/Users/binayakroy/stupid-code"
+        "PYTHONPATH": "."
       },
       "disabled": false
     }
