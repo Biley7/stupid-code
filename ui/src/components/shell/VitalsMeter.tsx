@@ -53,7 +53,9 @@ export function VitalsMeter() {
             <span className="h-full bg-muted" style={{ width: pct(v.dissected_count) }} />
             <span className="h-full bg-crimson" style={{ width: pct(v.unaudited_count) }} />
           </div>
-          <dl className="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-[11px] tabular-nums">
+          {/* leading-4: two stat lines plus the bar stay within the Command_Bar's 48px content
+              height, so loading / ready swaps never change the bar height. */}
+          <dl className="m-0 flex flex-wrap items-center gap-x-3 gap-y-0 text-[11px] leading-4 tabular-nums">
             <div className="flex gap-1">
               <dt className="text-muted">Modules</dt>
               <dd className="m-0 text-bone">{v.total_modules}</dd>
@@ -120,7 +122,7 @@ export function VitalsMeter() {
   }
 
   return (
-    <section aria-label="Comprehension vitals" className="text-sm">
+    <section aria-label="Comprehension vitals" className="w-full min-w-0 text-sm">
       {body}
       <LiveRegion message={announce} />
     </section>

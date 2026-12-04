@@ -28,7 +28,8 @@ export function AudioToggle() {
       onClick={() => {
         toggleAudio();
       }}
-      className={`inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 font-mono text-[10px] font-semibold uppercase leading-none tracking-[0.2em] transition-colors duration-150 ${
+      // Fixed width: the AUDIO (equalizer) and MUTE (icon) states must not resize the pill.
+      className={`inline-flex h-7 w-[84px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-2 font-mono text-[10px] font-semibold uppercase leading-none tracking-[0.2em] transition-colors duration-150 ${
         on
           ? 'border-crimson/60 bg-crimson/10 text-bone hover:border-crimson'
           : 'border-hairline text-muted hover:border-muted hover:text-bone'

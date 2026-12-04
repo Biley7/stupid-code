@@ -98,7 +98,7 @@ export function RepoSelector({ onIngest }: RepoSelectorProps) {
           aria-controls={listId}
           aria-label={repoId === null ? 'Select repository' : `Repository: ${repoId}`}
           onClick={() => setOpen((o) => !o)}
-          className="flex w-56 items-center gap-2 rounded-sm border border-hairline bg-obsidian px-2.5 py-1 text-left text-sm text-bone hover:border-muted"
+          className="flex w-44 items-center gap-2 rounded-sm border border-hairline bg-obsidian min-[1700px]:w-56 px-2.5 py-1 text-left text-sm text-bone hover:border-muted"
         >
           <span
             aria-hidden="true"

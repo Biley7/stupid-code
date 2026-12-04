@@ -115,12 +115,52 @@ function explainMatches(request: ExplainRequest, response: ExplainResponse): boo
   }
 }
 
+/** localStorage key holding a user-chosen backend base URL (Engine switcher). */
+export const API_BASE_URL_STORAGE_KEY = 'stupid_code_api_base_url';
+
+/** The build-time default backend: `VITE_API_BASE_URL`, or relative URLs when unset. */
+export function getDefaultApiBaseUrl(): string {
+  return normalizeBaseUrl(import.meta.env.VITE_API_BASE_URL as string | undefined);
+}
+
+/** The user-configured backend base URL, or null when the build-time default applies. */
+export function getConfiguredApiBaseUrl(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const value = window.localStorage.getItem(API_BASE_URL_STORAGE_KEY)?.trim();
+    return value ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Store a backend base URL; null or blank clears it so the default backend applies. */
+export function setConfiguredApiBaseUrl(url: string | null): void {
+  if (typeof window === 'undefined') return;
+  const value = url?.trim() ?? '';
+  try {
+    if (value === '') window.localStorage.removeItem(API_BASE_URL_STORAGE_KEY);
+    else window.localStorage.setItem(API_BASE_URL_STORAGE_KEY, value);
+  } catch {
+    // Storage unavailable (private mode, quota): the default backend stays in effect.
+  }
+}
+
 export function createApiClient(options: ApiClientOptions = {}): ApiClient {
-  const base = normalizeBaseUrl(
+  // The stored override applies only to the implicit client in a real browser session,
+  // so explicit `baseUrl` callers and the test suite keep their exact contracts.
+  const override =
+    options.baseUrl === undefined &&
+    typeof window !== 'undefined' &&
+    import.meta.env.MODE !== 'test'
+      ? getConfiguredApiBaseUrl()
+      : null;
+  const base =
     options.baseUrl !== undefined
-      ? options.baseUrl
-      : (import.meta.env.VITE_API_BASE_URL as string | undefined),
-  );
+      ? normalizeBaseUrl(options.baseUrl)
+      : override !== null
+        ? normalizeBaseUrl(override)
+        : getDefaultApiBaseUrl();
 
   async function call<T>(spec: CallSpec<T>): Promise<T> {
     const { signal } = spec;

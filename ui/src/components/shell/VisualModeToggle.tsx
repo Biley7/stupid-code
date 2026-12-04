@@ -15,7 +15,7 @@ export function VisualModeToggle() {
     <div
       role="group"
       aria-label="Visual mode"
-      className="inline-flex items-stretch rounded-sm border border-hairline bg-obsidian p-0.5"
+      className="inline-flex shrink-0 items-stretch whitespace-nowrap rounded-sm border border-hairline bg-obsidian p-0.5"
     >
       {SEGMENTS.map((segment) => {
         const active = visualMode === segment.value;

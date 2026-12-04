@@ -13,6 +13,8 @@ export interface ModalProps {
   onRequestClose: () => void;
   /** While true, Escape and the close control are ignored (Requirement 29.6). */
   blockClose?: boolean;
+  /** Visible content of the close control; its accessible name stays `Close <title>`. */
+  closeLabel?: ReactNode;
   children: ReactNode;
 }
 
@@ -22,7 +24,13 @@ function focusableIn(root: HTMLElement): HTMLElement[] {
   );
 }
 
-export function Modal({ title, onRequestClose, blockClose = false, children }: ModalProps) {
+export function Modal({
+  title,
+  onRequestClose,
+  blockClose = false,
+  closeLabel = 'Close',
+  children,
+}: ModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const blockRef = useRef(blockClose);
@@ -119,7 +127,7 @@ export function Modal({ title, onRequestClose, blockClose = false, children }: M
             }}
             className="border border-hairline px-2 py-1 text-sm text-muted hover:text-bone disabled:opacity-50"
           >
-            Close
+            {closeLabel}
           </button>
         </div>
         <div className="p-4">{children}</div>
