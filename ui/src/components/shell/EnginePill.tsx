@@ -48,6 +48,7 @@ export function EnginePill({ onOpen }: EnginePillProps) {
   return (
     <button
       type="button"
+      data-tour="engine"
       onClick={onOpen}
       aria-haspopup="dialog"
       aria-label={`Engine: ${mode}, ${status}`}

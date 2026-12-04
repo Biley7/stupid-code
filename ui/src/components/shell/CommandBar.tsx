@@ -4,8 +4,10 @@
 // reopen it.
 // Standalone Web gets the flagship header (taller bar, 36px mark, larger wordmark,
 // crimson hairline). The Kiro webview keeps the compact bar synced to the IDE theme.
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { isKiroWebview } from '../../core/kiroBridge';
+import { setAudioMode, stopAudio } from '../../core/spookyAudio';
+import { useAppState } from '../../state/store';
 import { BrandLogo } from '../shared/BrandLogo';
 import { AudioToggle } from './AudioToggle';
 import { EngineModal } from './EngineModal';
@@ -23,6 +25,16 @@ export function CommandBar() {
   const [tourOpen, setTourOpen] = useState(shouldAutoOpenTour);
   const closeTour = useCallback(() => setTourOpen(false), []);
   const web = !isKiroWebview();
+  const { studyMode } = useAppState();
+  // Soundtrack follows Study Mode (standalone Web only; never in the webview or tests):
+  // ON plays the Exorcism track, OFF (or unknown) the Autopsy track. While muted this
+  // only records the mode, so the next unmute starts in the matching track.
+  const audioSync = web && import.meta.env.MODE !== 'test';
+  useEffect(() => {
+    if (audioSync) setAudioMode(studyMode === true ? 'exorcism' : 'autopsy');
+  }, [audioSync, studyMode]);
+  // The audio toggle lives in this bar, so unmounting it tears the soundtrack down.
+  useEffect(() => (audioSync ? stopAudio : undefined), [audioSync]);
   return (
     <header
       role="banner"
@@ -71,6 +83,7 @@ export function CommandBar() {
         <RepoSelector onIngest={() => setIngestOpen(true)} />
         <button
           type="button"
+          data-tour="ingest"
           onClick={() => setIngestOpen(true)}
           className="shrink-0 whitespace-nowrap rounded-sm border border-hairline px-2.5 py-1 text-sm text-bone transition-colors duration-150 hover:border-muted"
         >
@@ -92,7 +105,7 @@ export function CommandBar() {
           <button
             type="button"
             aria-label="Replay tour"
-            title="Replay the 4-step forensic walkthrough"
+            title="Replay the 6-step forensic walkthrough"
             onClick={() => setTourOpen(true)}
             className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-hairline font-mono text-xs font-semibold leading-none text-muted transition-colors duration-150 hover:border-muted hover:text-bone"
           >

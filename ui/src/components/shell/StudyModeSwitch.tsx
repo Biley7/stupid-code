@@ -18,6 +18,7 @@ export function StudyModeSwitch() {
       <button
         type="button"
         role="switch"
+        data-tour="study-mode"
         aria-checked={on}
         aria-busy={pending}
         aria-label={label}

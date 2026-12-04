@@ -64,7 +64,7 @@ function ActiveView() {
 export function Canvas() {
   const { view } = useAppState();
   return (
-    <main aria-label="Canvas" className="canvas-grid flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
+    <main aria-label="Canvas" data-tour="canvas" className="canvas-grid flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
       <ViewTabs />
       <div
         role="tabpanel"

@@ -24,6 +24,7 @@ export function SpecimenRail() {
   return (
     <nav
       aria-label="Specimen rail"
+      data-tour="rail"
       className={`flex min-h-0 shrink-0 flex-col overflow-hidden border-r border-hairline bg-surface ${
         collapsed ? 'w-10' : 'w-80'
       }`}

@@ -27,6 +27,7 @@ export function AutopsySlab() {
   return (
     <aside
       aria-label="Autopsy slab"
+      data-tour="slab"
       className="flex min-h-0 w-[26rem] max-w-[40vw] shrink-0 flex-col overflow-y-auto overflow-x-hidden border-l border-hairline bg-surface"
     >
       <ErrorBoundary region="Autopsy slab">
