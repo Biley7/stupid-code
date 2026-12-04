@@ -19,7 +19,9 @@ export function StudyModeSwitch() {
         aria-label={label}
         disabled={repoId === null || pending}
         onClick={() => toggle(!on)}
-        className={`inline-flex items-center gap-2 rounded-sm border px-2.5 py-1 text-xs font-medium disabled:text-muted ${
+        // Fixed minimum width (and a 15ch label box below) so On / Off / — never resize
+        // the pill and shift the neighbouring controls.
+        className={`inline-flex min-w-[134px] items-center justify-center gap-2 rounded-sm border px-2.5 py-1 text-xs font-medium transition-colors duration-150 disabled:text-muted ${
           on ? 'border-verified text-bone' : 'border-hairline text-muted hover:text-bone'
         }`}
       >
@@ -33,9 +35,14 @@ export function StudyModeSwitch() {
             }`}
           />
         </span>
-        <span>{on ? 'Study Mode: On' : studyMode === 'unknown' ? 'Study Mode: —' : 'Study Mode: Off'}</span>
+        <span className="inline-block min-w-[15ch] whitespace-nowrap text-left">
+          {on ? 'Study Mode: On' : studyMode === 'unknown' ? 'Study Mode: —' : 'Study Mode: Off'}
+        </span>
       </button>
-      {pending ? <span className="text-xs text-muted">Updating…</span> : null}
+      {/* The pending note keeps its space while hidden, so it never pushes the next control. */}
+      <span aria-hidden={!pending} className={`whitespace-nowrap text-xs text-muted ${pending ? '' : 'invisible'}`}>
+        Updating…
+      </span>
       {error ? <PlainText as="span" text={error.message} className="text-xs text-signal" /> : null}
       <span role="status" aria-live="polite" className="sr-only">
         {error ? error.message : label}

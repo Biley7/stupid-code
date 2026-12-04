@@ -3,6 +3,7 @@
 // `expected_concepts`.
 
 import { MAX_ANSWER_LENGTH, type ExorcismState } from '../../core/exorcism';
+import { presentMastery } from '../../core/mastery';
 import { MasteryBadge } from '../shared/MasteryBadge';
 import { Modal } from '../shared/Modal';
 import { PlainText } from '../shared/PlainText';
@@ -163,12 +164,21 @@ export function ExorcismModal(props: ExorcismModalProps) {
 function Verdict(props: ExorcismModalProps & { verdict: NonNullable<ExorcismState['verdict']> }) {
   const { verdict, refreshFailed } = props;
   const passed = verdict.passed;
+  // The state comes from the backend verdict; nothing is computed here.
+  const exorcised = passed && presentMastery(verdict.new_state).category === 'MASTERED';
   const tone = passed ? 'border-verified text-verified' : 'border-crimson text-signal';
   return (
     <section aria-label="Verdict" className="flex flex-col gap-3">
-      <div role="status" className={`border p-3 ${tone}`}>
-        <p className="m-0 font-mono text-base font-semibold">{passed ? 'PASSED' : 'FAILED'}</p>
-        <p className="m-0 font-mono text-sm">Score: {Math.round(verdict.score * 100)}%</p>
+      <div className="flex items-start gap-3">
+        <div role="status" className={`min-w-0 flex-1 border p-3 ${tone}`}>
+          <p className="m-0 font-mono text-base font-semibold">{passed ? 'PASSED' : 'FAILED'}</p>
+          <p className="m-0 font-mono text-sm">Score: {Math.round(verdict.score * 100)}%</p>
+        </div>
+        {exorcised ? (
+          <span className="inline-flex shrink-0 items-center border border-verified px-2 py-1 font-mono text-xs font-semibold uppercase tracking-widest text-verified">
+            EXORCISED · MASTERED
+          </span>
+        ) : null}
       </div>
       <PlainText as="p" className="m-0 text-sm text-bone" text={verdict.feedback} />
       <div className="flex items-center gap-2 text-sm text-muted">

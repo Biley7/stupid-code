@@ -10,7 +10,11 @@ Imports are limited to ``domain``, the Phase 1 ``graph_engine``, ``llm_router`` 
 
 ``PedagogyEngine.explain_target`` runs the full flow: load cached inputs, resolve the Target,
 check the explanation cache, build the Context_Slice, call the injected router once, normalize,
-and persist. The engine never reads settings or environment variables; the module-level
+and persist. When the router reports a live provider (``provider`` set and not ``"mock"``) and
+L1 or L2 normalization rejects the reply as ``INVALID_OUTPUT``, the router is called exactly
+once more with the rejection reason appended to the system prompt.
+
+The engine never reads settings or environment variables; the module-level
 ``explain_target`` builds default dependencies, and callers and tests inject their own.
 ``CacheStoreError`` from the cache propagates unchanged; it is not a ``PedagogyError``.
 
@@ -810,20 +814,42 @@ _L1_PROMPT = (
     _PROMPT_PREAMBLE
     + " Task: a syntax-level explanation of the target. Give a summary and a key takeaway. "
     "Then give annotations. For each construct you annotate, explain what it is, what it does "
-    "here, why it matters, and what happens if it is removed (what_if_removed). Set construct to "
-    "text that appears verbatim on the cited lines. Cite only real line numbers from "
-    "target.source_lines, with line_start <= line_end, and never a line outside that list."
+    "here, why it matters, and what happens if it is removed (what_if_removed). "
+    'Line rules: line_start and line_end must both be values of a "line" field in '
+    "target.source_lines, with line_start <= line_end; never cite any other number. "
+    'Construct rules: construct is checked by exact substring match against the "text" of '
+    "the cited lines joined with newlines, so copy it character for character from that text. "
+    "Keep every space, tab, quote, and bracket exactly as written, including leading "
+    'indentation on continuation lines. Never abbreviate with "..." or an ellipsis, never '
+    "summarize, reformat, re-indent, or join lines, and never add text that is not in the "
+    "source. Prefer a single-line annotation (line_start equal to line_end) whose construct "
+    "is a short token, expression, or statement copied from that one line."
 )
 
 _L2_PROMPT = (
     _PROMPT_PREAMBLE
     + " Task: a flow-level explanation of the target. Give ordered execution steps, each with a "
-    "location, an action, and a data transformation. List side effects (I/O, mutation, "
+    "location, an action, and a data transformation. Write each location as target.file_path, "
+    'a colon, and a line number that is a "line" value in target.source_lines; never cite a '
+    "line outside that list. When an action or data transformation quotes code, copy the "
+    'snippet verbatim from the "text" of those lines, never abbreviated or paraphrased. '
+    "List side effects (I/O, mutation, "
     "network, global state) that the source shows. For each entry in dsa_signals, give a DSA card "
     "whose why_used_here is grounded in that signal's evidence strings and quotes at least one of "
     "them. Never invent callers, callees, or complexity; callers and callees come from the "
     "slice and complexity is computed elsewhere."
 )
+
+# Appended to the system prompt for the single regeneration after a live reply failed
+# normalization. The rejection reason comes from the normalizer and names only field
+# positions and line numbers, never source text.
+_REGENERATION_NOTE = (
+    " Your previous answer was rejected by the validator: {reason}. Produce a new answer that "
+    "follows every rule above exactly."
+)
+
+# Lenses whose live LLM output gets one regeneration when normalization rejects it.
+_REGENERATE_LENSES = frozenset({PedagogyLens.L1_SYNTAX, PedagogyLens.L2_FLOW})
 
 _L3_PROMPT = (
     _PROMPT_PREAMBLE
@@ -918,21 +944,8 @@ class PedagogyEngine:
                 )
 
         context_slice = build_context_slice(snapshot, provenance, topology, target)
-        try:
-            raw = await asyncio.wait_for(
-                self._router.generate_structured(
-                    _PROMPTS[lens], render_user_prompt(context_slice), _RESPONSE_MODELS[lens]
-                ),
-                self._llm_timeout_seconds,
-            )
-        except LLMRouterError as error:
-            failure = f"router {error.category} error"
-        except TimeoutError:
-            failure = "timeout"
-        except ValidationError:
-            failure = "response failed schema validation"
-        else:
-            failure = None
+        system_prompt, user_prompt = _PROMPTS[lens], render_user_prompt(context_slice)
+        raw, failure = await self._generate(system_prompt, user_prompt, lens)
 
         if failure is not None:
             if lens is PedagogyLens.L2_FLOW:
@@ -944,10 +957,54 @@ class PedagogyEngine:
                 f"LLM call failed for lens {lens.value}: {failure}",
             )
 
-        result = _normalize(raw, lens, context_slice, snapshot, topology, provenance)
+        try:
+            result = _normalize(raw, lens, context_slice, snapshot, topology, provenance)
+        except PedagogyError as error:
+            if not self._may_regenerate(error, lens):
+                raise
+            # One clean regeneration for live providers. The note names the rejected field
+            # and line numbers only. If the second call fails, the original error stands.
+            note = _REGENERATION_NOTE.format(reason=str(error))
+            raw, failure = await self._generate(system_prompt + note, user_prompt, lens)
+            if failure is not None:
+                raise error from None
+            result = _normalize(raw, lens, context_slice, snapshot, topology, provenance)
         envelope = self._envelope(repo_id, target_id, lens, ast_hash, result)
         self._cache.put_explanation(envelope)
         return envelope
+
+    async def _generate(
+        self, system_prompt: str, user_prompt: str, lens: PedagogyLens
+    ) -> tuple[BaseModel | None, str | None]:
+        """One router call. Returns ``(result, None)`` or ``(None, failure description)``."""
+        try:
+            raw = await asyncio.wait_for(
+                self._router.generate_structured(
+                    system_prompt, user_prompt, _RESPONSE_MODELS[lens]
+                ),
+                self._llm_timeout_seconds,
+            )
+        except LLMRouterError as error:
+            return None, f"router {error.category} error"
+        except TimeoutError:
+            return None, "timeout"
+        except ValidationError:
+            return None, "response failed schema validation"
+        return raw, None
+
+    def _may_regenerate(self, error: PedagogyError, lens: PedagogyLens) -> bool:
+        """Regenerate only invalid L1/L2 output from a router that reports a live provider.
+
+        Routers without a ``provider`` attribute (test doubles) and the deterministic mock
+        never regenerate: the mock would return the same output again.
+        """
+        provider = getattr(self._router, "provider", None)
+        return (
+            error.kind is PedagogyErrorKind.INVALID_OUTPUT
+            and lens in _REGENERATE_LENSES
+            and isinstance(provider, str)
+            and provider != "mock"
+        )
 
     @staticmethod
     def _envelope(

@@ -259,8 +259,8 @@ function TreeView({ files, index }: TreeViewProps) {
         onFocus={() => setFocusKey(key)}
         onKeyDown={(e) => onKeyDown(e, row, i)}
         style={{ ...style, paddingLeft: 6 + row.depth * 12 }}
-        className={`flex cursor-pointer items-center gap-1.5 border-l-2 pr-2 text-sm hover:bg-obsidian ${
-          selected ? 'border-bone bg-obsidian text-bone' : 'border-transparent text-bone'
+        className={`forensic-row flex cursor-pointer items-center gap-1.5 border-l-2 pr-2 text-sm transition-colors duration-150 hover:bg-obsidian ${
+          selected ? 'border-bone bg-obsidian text-bone' : 'border-transparent text-bone hover:border-muted'
         }`}
       >
         {row.kind === 'symbol' ? (

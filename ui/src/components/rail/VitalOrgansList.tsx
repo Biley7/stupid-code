@@ -61,8 +61,8 @@ export function VitalOrgansList() {
                 onClick={() => {
                   if (target) dispatch({ type: 'select-target', target });
                 }}
-                className={`flex w-full items-start gap-2 border-l-2 px-3 py-1.5 text-left text-sm hover:bg-obsidian ${
-                  selected ? 'border-bone bg-obsidian text-bone' : 'border-transparent text-muted'
+                className={`forensic-row flex w-full items-start gap-2 border-l-2 px-3 py-1.5 text-left text-sm transition-colors duration-150 hover:bg-obsidian ${
+                  selected ? 'border-bone bg-obsidian text-bone' : 'border-transparent text-muted hover:border-muted hover:text-bone'
                 } ${target === null ? 'cursor-not-allowed' : ''}`}
               >
                 <span aria-hidden="true" className="w-3 shrink-0 text-center font-mono text-xs leading-5">

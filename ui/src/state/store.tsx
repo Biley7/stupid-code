@@ -14,6 +14,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { VisualMode } from '../core/mastery';
+import { playNodePing } from '../core/spookyAudio';
 import { createRequestScope, type RequestScope } from '../data/requestScope';
 import { appReducer, initialAppState, type AppAction, type AppState } from './appReducer';
 import {
@@ -77,6 +78,8 @@ export function StoreProvider({ children, initialVisualMode }: StoreProviderProp
         scope.rotate();
         dataDispatch({ type: 'repo-selected', repoId: action.repoId });
       }
+      // Every node, file, or symbol selection (canvas, rail, deep link) passes through here.
+      if (action.type === 'select-target') playNodePing();
       rawAppDispatch(action);
     },
     [scope],

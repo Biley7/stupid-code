@@ -40,6 +40,8 @@ import { PlainText } from '../shared/PlainText';
 import { StateBlock } from '../shared/StateBlock';
 import { CircularEdge, type CircularFlowEdge } from './CircularEdge';
 import { FileNode, type GraphFlowNode, type GraphNodeData } from './FileNode';
+import { ForensicScanline, SpectralMotes } from './ForensicAtmosphere';
+import { KiroMascot } from './KiroMascot';
 import { SymbolNode } from './SymbolNode';
 
 const VISIBLE_ONLY_THRESHOLD = 300;
@@ -202,6 +204,8 @@ function GraphCanvas({
           source: e.source,
           target: e.target,
           type: 'smoothstep',
+          // Arterial flow: CSS animates the dash offset of lit edges (standalone Autopsy only).
+          className: incident ? 'edge-arterial' : undefined,
           markerEnd: { ...marker, color: lit },
           style: {
             stroke: lit,
@@ -402,7 +406,9 @@ export function GraphView() {
       ) : model.nodes.length === 0 ? (
         <StateBlock variant="empty" label={`The ${layerLabel} layer has no nodes.`} />
       ) : (
-        <div className="canvas-grid min-h-0 flex-1" data-layer={layer}>
+        <div className="canvas-grid relative min-h-0 flex-1" data-layer={layer}>
+          <SpectralMotes />
+          <KiroMascot />
           <GraphCanvas
             key={canvasKey}
             layer={layer}
@@ -414,6 +420,7 @@ export function GraphView() {
             onSelect={onSelect}
             onClear={onClear}
           />
+          <ForensicScanline />
         </div>
       )}
     </section>

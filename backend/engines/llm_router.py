@@ -5,8 +5,9 @@ The router hides the choice of language-model provider behind one method,
 lazily inside the provider code paths, so importing this module never loads them.
 This module imports no web framework and no other engine module.
 
-Logging policy: the router logs only the provider name and the error category, at
-WARNING. It never logs API keys, headers, prompts, or response bodies.
+Logging policy: the router logs only the provider name, the error category, the SDK
+exception class name, and the HTTP status code, at WARNING. It never logs API keys,
+headers, prompts, exception messages, or response bodies.
 
 Context_Slice JSON shape (single source of truth for the mock provider and for
 ``pedagogy.py``)
@@ -129,6 +130,8 @@ class LLMRouterError(Exception):
 
     provider: str
     category: ErrorCategory
+    error_type: str
+    status_code: int | None
 
     def __init__(
         self,
@@ -136,12 +139,17 @@ class LLMRouterError(Exception):
         *,
         provider: str = "",
         category: ErrorCategory = "provider",
+        error_type: str = "",
+        status_code: int | None = None,
     ) -> None:
         if category not in _CATEGORIES:
             raise ValueError(f"unknown LLMRouterError category: {category!r}")
         super().__init__(message)
         self.provider = provider
         self.category = category
+        # Diagnostics for logs only: the SDK exception class name and its HTTP status code.
+        self.error_type = error_type
+        self.status_code = status_code
 
 
 class LLMConfigError(LLMRouterError):
@@ -223,7 +231,12 @@ class LLMRouter:
                 return await self._generate_gemini(system_prompt, user_prompt, response_model)
             return await self._generate_ollama(system_prompt, user_prompt, response_model)
         except LLMRouterError as exc:
-            _log_failure(provider=exc.provider or self._provider, category=exc.category)
+            _log_failure(
+                provider=exc.provider or self._provider,
+                category=exc.category,
+                error_type=exc.error_type,
+                status_code=exc.status_code,
+            )
             raise
 
     # Provider paths. SDK imports belong inside these methods, never at module level.
@@ -257,7 +270,9 @@ class LLMRouter:
     async def _generate_gemini(
         self, system_prompt: str, user_prompt: str, response_model: type[T]
     ) -> T:
-        # One attempt only. The schema sent to Gemini is sanitized; the reply is still
+        # Transient HTTP errors (429, 500, 503) are retried with bounded backoff, up to
+        # _GEMINI_ATTEMPTS calls in total. Any other failure, and an unusable reply, ends
+        # after one call. The schema sent to Gemini is sanitized; the reply is still
         # validated against the original strict model.
         client: Any = None
         try:
@@ -271,15 +286,25 @@ class LLMRouter:
                 response_mime_type="application/json",
                 response_schema=_gemini_schema(response_model),
             )
-            response = await asyncio.wait_for(
-                asyncio.to_thread(
-                    client.models.generate_content,
-                    model=self._settings.gemini_model,
-                    contents=user_prompt,
-                    config=config,
-                ),
-                _PROVIDER_TIMEOUT_SECONDS,
-            )
+            for attempt in range(1, _GEMINI_ATTEMPTS + 1):
+                try:
+                    response = await asyncio.wait_for(
+                        asyncio.to_thread(
+                            client.models.generate_content,
+                            model=self._settings.gemini_model,
+                            contents=user_prompt,
+                            config=config,
+                        ),
+                        _PROVIDER_TIMEOUT_SECONDS,
+                    )
+                    break
+                except Exception as exc:
+                    status = _transient_status(exc)
+                    if status is None or attempt == _GEMINI_ATTEMPTS:
+                        raise
+                    delay = _GEMINI_RETRY_DELAYS[attempt - 1]
+                    _log_retry("gemini", exc, status, attempt, delay)
+                    await asyncio.sleep(delay)
         except LLMRouterError:
             raise
         except Exception as exc:
@@ -354,6 +379,12 @@ class LLMRouter:
 _PROVIDER_TIMEOUT_SECONDS = 60
 _GEMINI_TIMEOUT_MS = 60_000
 _OLLAMA_ATTEMPTS = 2  # the first call plus exactly one retry
+_GEMINI_ATTEMPTS = 3  # the first call plus at most two retries on transient HTTP errors
+_GEMINI_RETRY_DELAYS: tuple[float, ...] = (1.0, 2.0)  # sleep before retry 1 and retry 2
+_TRANSIENT_STATUS_CODES: frozenset[int] = frozenset({429, 500, 503})
+# google-genai raises ``errors.APIError`` (subclasses ``ClientError``/``ServerError``) with an
+# integer HTTP ``code``. Matching on the class name keeps the SDK import lazy.
+_HTTP_ERROR_CLASS_NAMES: frozenset[str] = frozenset({"APIError"})
 
 _TIMEOUT_CLASS_NAMES: frozenset[str] = frozenset(
     {
@@ -392,25 +423,74 @@ def _make_ollama_client(settings: LLMSettings) -> Any:
 
 
 def _gemini_schema(response_model: type[BaseModel]) -> dict[str, Any]:
-    """Return the model's JSON schema without any ``additionalProperties`` key.
+    """Return the model's JSON schema reduced to keywords ``google.genai.types.Schema`` accepts.
 
-    Strict models (``extra="forbid"``) emit ``additionalProperties: false``, which the
-    Gemini API rejects. The result is a new structure; the model's own schema is not
-    changed. ``$defs``/``$ref`` are kept: the SDK inlines them when it builds the request.
+    ``types.Schema`` forbids extra keys, so any other keyword fails the request before it is
+    sent. Examples: ``additionalProperties: false`` from strict models (``extra="forbid"``)
+    and the ``ge``/``le`` bounds Pydantic emits for ``UnitFloat``. ``ge``/``le`` become
+    ``minimum``/``maximum``; other unsupported keywords such as ``exclusiveMinimum``,
+    ``exclusiveMaximum`` and ``const`` are dropped. Property names are never filtered.
+    ``$defs``/``$ref`` are kept: the SDK inlines them when it builds the request. The result
+    is a new structure; the model's own schema is not changed, and the reply is still
+    validated against the strict model.
     """
-    return cast(dict[str, Any], _strip_additional_properties(response_model.model_json_schema()))
+    return cast(dict[str, Any], _sanitize_schema(response_model.model_json_schema()))
 
 
-def _strip_additional_properties(node: Any) -> Any:
-    if isinstance(node, dict):
-        return {
-            key: _strip_additional_properties(value)
-            for key, value in node.items()
-            if key != "additionalProperties"
-        }
-    if isinstance(node, list):
-        return [_strip_additional_properties(item) for item in node]
-    return node
+# JSON-schema keywords that map onto a ``google.genai.types.Schema`` field, plus the
+# ``$defs``/``$ref`` pair the SDK resolves itself. ``additionalProperties`` is a Schema field
+# but the Gemini API rejects ``false``, so it is left out on purpose.
+_GEMINI_SCHEMA_KEYS: frozenset[str] = frozenset(
+    {
+        "$defs",
+        "$ref",
+        "anyOf",
+        "default",
+        "description",
+        "enum",
+        "example",
+        "format",
+        "items",
+        "maxItems",
+        "maxLength",
+        "maxProperties",
+        "maximum",
+        "minItems",
+        "minLength",
+        "minProperties",
+        "minimum",
+        "nullable",
+        "pattern",
+        "properties",
+        "propertyOrdering",
+        "required",
+        "title",
+        "type",
+    }
+)
+_GEMINI_RENAMED_KEYS: Mapping[str, str] = {"ge": "minimum", "le": "maximum"}
+_SCHEMA_MAP_KEYS = frozenset({"properties", "$defs"})  # name -> sub-schema
+_SCHEMA_LIST_KEYS = frozenset({"anyOf"})  # list of sub-schemas
+
+
+def _sanitize_schema(node: Any) -> Any:
+    """Return a copy of one schema node holding only keywords Gemini accepts."""
+    if not isinstance(node, dict):
+        return node
+    clean: dict[str, Any] = {}
+    for key, value in node.items():
+        target = _GEMINI_RENAMED_KEYS.get(key, key)
+        if target not in _GEMINI_SCHEMA_KEYS or (target != key and target in node):
+            continue  # unsupported, or a renamed bound that the node already states
+        if key in _SCHEMA_MAP_KEYS and isinstance(value, dict):
+            clean[target] = {name: _sanitize_schema(sub) for name, sub in value.items()}
+        elif key in _SCHEMA_LIST_KEYS and isinstance(value, list):
+            clean[target] = [_sanitize_schema(sub) for sub in value]
+        elif key == "items":
+            clean[target] = _sanitize_schema(value)
+        else:
+            clean[target] = value
+    return clean
 
 
 def _parse_model[M: BaseModel](text: object, response_model: type[M]) -> M | None:
@@ -444,7 +524,41 @@ def _map_sdk_error(provider: str, exc: BaseException) -> LLMRouterError:
         category = "connection"
     else:
         category = "provider"
-    return _provider_error(provider, category, type(exc).__name__)
+    error_type = type(exc).__name__
+    return LLMRouterError(
+        f"{provider} provider {category} error: {error_type}",
+        provider=provider,
+        category=category,
+        error_type=error_type,
+        status_code=_http_status(exc),
+    )
+
+
+def _http_status(exc: BaseException) -> int | None:
+    """The integer HTTP status of an SDK API error, or ``None`` for any other exception."""
+    if not {cls.__name__ for cls in type(exc).__mro__} & _HTTP_ERROR_CLASS_NAMES:
+        return None
+    code = getattr(exc, "code", None)
+    if isinstance(code, bool) or not isinstance(code, int):
+        return None
+    return code
+
+
+def _transient_status(exc: BaseException) -> int | None:
+    """The HTTP status when ``exc`` is a retryable 429/500/503 API error, else ``None``."""
+    status = _http_status(exc)
+    return status if status in _TRANSIENT_STATUS_CODES else None
+
+
+def _log_retry(provider: str, exc: BaseException, status: int, attempt: int, delay: float) -> None:
+    logger.warning(
+        "llm router retry: provider=%s error=%s status=%s attempt=%d delay=%.1fs",
+        provider,
+        type(exc).__name__,
+        status,
+        attempt,
+        delay,
+    )
 
 
 async def _close_quietly(client: Any) -> None:
@@ -465,8 +579,18 @@ def _fail_config(message: str, provider: str) -> NoReturn:
     raise LLMConfigError(message, provider=provider)
 
 
-def _log_failure(*, provider: str, category: str) -> None:
-    logger.warning("llm router failure: provider=%s category=%s", provider, category)
+def _log_failure(
+    *, provider: str, category: str, error_type: str = "", status_code: int | None = None
+) -> None:
+    # Only the provider, the category, the exception class name, and the HTTP status code
+    # are logged. Never a key, header, prompt, or response body.
+    logger.warning(
+        "llm router failure: provider=%s category=%s error=%s status=%s",
+        provider,
+        category,
+        error_type or "-",
+        status_code if status_code is not None else "-",
+    )
 
 
 # --- Deterministic mock provider -------------------------------------------------------

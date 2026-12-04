@@ -4,7 +4,8 @@
 import { ChevronDown } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useRepos } from '../../data/useRepos';
-import { useAppDispatch, useAppState } from '../../state/store';
+import { isKiroWebview } from '../../core/kiroBridge';
+import { useAppDispatch, useAppState, useDataState } from '../../state/store';
 import { PlainText } from '../shared/PlainText';
 import { StateBlock } from '../shared/StateBlock';
 
@@ -16,7 +17,13 @@ export interface RepoSelectorProps {
 export function RepoSelector({ onIngest }: RepoSelectorProps) {
   const { repos, reload } = useRepos({ autoload: false }); // DataLoader owns the single list load.
   const { repoId } = useAppState();
+  const snapshotStatus = useDataState().snapshot.status;
   const dispatch = useAppDispatch();
+  // Live telemetry dot (standalone Web): emerald pulse once the selected repository's
+  // snapshot is loaded, crimson pulse while it loads or failed. The Kiro webview keeps
+  // the static emerald dot.
+  const web = !isKiroWebview();
+  const telemetry = repoId === null ? 'off' : snapshotStatus === 'ready' ? 'live' : 'acquiring';
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -95,7 +102,15 @@ export function RepoSelector({ onIngest }: RepoSelectorProps) {
         >
           <span
             aria-hidden="true"
-            className={`h-2 w-2 shrink-0 rounded-full ${repoId === null ? 'border border-muted' : 'bg-verified'}`}
+            data-telemetry={telemetry}
+            title={telemetry === 'live' ? 'Snapshot live' : telemetry === 'acquiring' ? 'Acquiring snapshot' : undefined}
+            className={`telemetry-dot h-2 w-2 shrink-0 rounded-full ${
+              repoId === null
+                ? 'border border-muted'
+                : web && telemetry !== 'live'
+                  ? 'bg-current text-crimson'
+                  : 'bg-current text-verified'
+            }`}
           />
           <span className={`min-w-0 flex-1 truncate ${repoId === null ? 'text-muted' : 'font-mono text-xs'}`}>
             {repoId ?? 'Select repository'}

@@ -8,6 +8,7 @@ import {
   type ExorcismEvent,
   type ExorcismState,
 } from '../core/exorcism';
+import { playExorcismOpen, playVerdictChime } from '../core/spookyAudio';
 import { useAppDispatch, useAppState } from '../state/store';
 import { useLatest } from './useLatest';
 import { useRefreshVitals } from './useVitals';
@@ -81,6 +82,7 @@ export function useSocratic(): UseSocratic {
             );
             if (!live()) return;
             apply.current({ type: 'submit_ok', verdict });
+            playVerdictChime(verdict.passed);
             // Mastery is never computed here; vitals carry the new states.
             void refreshVitals(repoId, 'keep');
           } catch (e) {
@@ -120,6 +122,7 @@ export function useSocratic(): UseSocratic {
       const initial = initialExorcismState();
       stateRef.current = initial;
       setState(initial);
+      playExorcismOpen();
       runCommand({ type: 'call_start' }, next);
     },
     [runCommand],
