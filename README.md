@@ -14,7 +14,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-A1A1AA?style=flat-square)](./LICENSE)
 [![Built with Kiro](https://img.shields.io/badge/built_with-Kiro-DC2626?style=flat-square)](#how-kiro-was-used)
 
-[**Live Demo**](https://stupid-code.vercel.app) · [**Install in Kiro**](#option-b--1-click-install-inside-kiro-ide) · [**Watch Video**](PASTE_YOUR_YOUTUBE_URL_HERE) · [**Architecture**](#system-architecture) · [**Local Setup**](#option-c--run-locally-cloud-gemini-or-air-gapped-ollama) · [**Kiro Integration**](#how-kiro-was-used)
+[**Live Demo**](https://stupid-code.vercel.app) · [**Install in Kiro**](#option-b--1-click-install-inside-kiro-ide) · [**Watch Video**](https://youtu.be/sWDgr1pej0Q?si=TER07Bg5MDxUX0bZ) · [**Architecture**](#system-architecture) · [**Local Setup**](#option-c--run-locally-cloud-gemini-or-air-gapped-ollama) · [**Kiro Integration**](#how-kiro-was-used)
 
 </div>
 
@@ -23,7 +23,7 @@
 | **Live Web Portal** | https://stupid-code.vercel.app |
 | **Kiro IDE Extension** | https://open-vsx.org/extension/biley7/stupid-code-kiro (`biley7.stupid-code-kiro`) |
 | **Live API Health** | https://stupid-code-api.onrender.com/health |
-| **Demo Video** | PASTE_YOUR_YOUTUBE_URL_HERE |
+| **Demo Video** | https://youtu.be/sWDgr1pej0Q?si=TER07Bg5MDxUX0bZ|
 | **Repository** | https://github.com/Biley7/stupid-code |
 | **License** | MIT ([`LICENSE`](./LICENSE)) |
 | **Author** | Binayak Roy ([@Biley7](https://github.com/Biley7)) |
