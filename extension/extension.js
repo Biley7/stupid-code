@@ -3,7 +3,7 @@ const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
 
-const BACKEND_URL = 'http://127.0.0.1:8000';
+const DEFAULT_BACKEND_URL = 'https://stupid-code-api.onrender.com';
 let panel = null;
 let backendProc = null;
 let statusBar = null;
@@ -28,9 +28,26 @@ function loadEnvFile(root) {
   return extra;
 }
 
+function getBackendUrl() {
+  const configured = vscode.workspace
+    .getConfiguration('stupidCode')
+    .get('backendUrl', DEFAULT_BACKEND_URL);
+  const url = String(configured || DEFAULT_BACKEND_URL).trim() || DEFAULT_BACKEND_URL;
+  return url.replace(/\/+$/, '');
+}
+
+function isLocalBackend(url) {
+  try {
+    const host = new URL(url).hostname;
+    return host === 'localhost' || host === '127.0.0.1';
+  } catch {
+    return false;
+  }
+}
+
 async function isBackendHealthy() {
   try {
-    const res = await fetch(`${BACKEND_URL}/health`, { signal: AbortSignal.timeout(1500) });
+    const res = await fetch(`${getBackendUrl()}/health`, { signal: AbortSignal.timeout(1500) });
     return res.ok;
   } catch {
     return false;
@@ -38,6 +55,14 @@ async function isBackendHealthy() {
 }
 
 async function ensureBackendRunning() {
+  const backendUrl = getBackendUrl();
+  if (!isLocalBackend(backendUrl)) {
+    // Hosted API: nothing to spawn. Fire a non-blocking warm-up so a cold
+    // instance starts booting while the panel opens.
+    fetch(`${backendUrl}/health`, { signal: AbortSignal.timeout(60000) }).catch(() => {});
+    return true;
+  }
+
   if (await isBackendHealthy()) return true;
   const root = getWorkspaceRoot();
   const uvicorn = path.join(root, '.venv', 'bin', 'uvicorn');
@@ -97,7 +122,7 @@ async function openAutopsyPanel(context, focusFile) {
 
       if (msg.type === 'api-request') {
         try {
-          const res = await fetch(`${BACKEND_URL}${msg.path}`, {
+          const res = await fetch(`${getBackendUrl()}${msg.path}`, {
             method: msg.method || 'GET',
             headers: msg.body ? { 'Content-Type': 'application/json' } : undefined,
             body: msg.body,
