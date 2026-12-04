@@ -74,7 +74,24 @@ export function VitalsMeter() {
               <dt className="text-muted">Stale</dt>
               <dd className="m-0 text-stale">{v.stale_count}</dd>
             </div>
-            <div className="ml-auto flex gap-1 font-semibold">
+            <div className="ml-auto flex items-center gap-1.5 font-semibold">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 64 16"
+                className={`h-3.5 w-12 shrink-0 ${
+                  v.stale_count > 0 ? 'text-stale' : v.mastered_count > 0 ? 'text-verified' : 'text-signal'
+                }`}
+                fill="none"
+              >
+                <polyline
+                  className="ecg-trace"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  points="0,8 14,8 18,3 22,13 26,2 30,14 34,8 64,8"
+                />
+              </svg>
               <dt className="text-muted">Mastery</dt>
               <dd className="m-0 text-bone">{v.mastery_percentage}%</dd>
             </div>

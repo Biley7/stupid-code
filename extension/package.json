@@ -1,0 +1,59 @@
+{
+  "name": "stupid-code-kiro",
+  "displayName": "Stupid Code \u2014 Code Autopsy",
+  "description": "Native Kiro IDE Code Autopsy: Tree-sitter AST graph, Vital Organs, L1/L2/L3 lenses, and Exorcism Checks with live Kiro theme sync.",
+  "version": "0.1.0",
+  "publisher": "biley7",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Visualization",
+    "Education",
+    "Other"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "stupidCodeContainer",
+          "title": "Stupid Code",
+          "icon": "icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "stupidCodeContainer": [
+        {
+          "id": "stupidCode.sidebar",
+          "name": "Code Autopsy"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "stupidCode.openAutopsy",
+        "title": "Stupid Code: Open Code Autopsy"
+      },
+      {
+        "command": "stupidCode.autopsyFile",
+        "title": "Stupid Code: Autopsy This File"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "stupidCode.autopsyFile",
+          "group": "navigation@100"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "stupidCode.autopsyFile",
+          "group": "navigation@100"
+        }
+      ]
+    }
+  }
+}

@@ -1,3 +1,5 @@
+import { installKiroFetchBridge } from './core/kiroBridge';
+installKiroFetchBridge();
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';

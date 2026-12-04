@@ -1,6 +1,7 @@
 // Command_Bar (Requirement 5.1). Tab order: repository selector, Ingest,
 // vitals, Study Mode switch, visual mode toggle.
 import { useState } from 'react';
+import { BrandLogo } from '../shared/BrandLogo';
 import { IngestModal } from './IngestModal';
 import { RepoSelector } from './RepoSelector';
 import { StudyModeSwitch } from './StudyModeSwitch';
@@ -15,7 +16,8 @@ export function CommandBar() {
       aria-labelledby="command-bar-heading"
       className="relative z-30 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-hairline bg-surface px-3 py-2"
     >
-      <div className="flex items-baseline gap-2">
+      <BrandLogo />
+      <div className="-ml-2 flex items-baseline gap-2">
         <h1
           id="command-bar-heading"
           tabIndex={-1}

@@ -53,55 +53,49 @@ export function L3Panel({ l3 }: L3PanelProps) {
         {l3.alternatives.length === 0 ? (
           <p className="m-0 mt-1 text-muted">No alternatives were returned</p>
         ) : (
-          <div className="mt-1 overflow-x-auto" tabIndex={0} role="region" aria-labelledby="l3-matrix">
-            <table className="w-full min-w-[40rem] border-collapse text-left text-sm">
-              <caption className="sr-only">
-                Counterfactual tradeoff matrix comparing the selected pattern with alternatives
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col" className="border border-hairline p-2 text-xs font-semibold text-muted">
-                    Pattern
+          <table className="mt-2 block w-full text-left text-sm" aria-labelledby="l3-matrix">
+            <caption className="sr-only">
+              Counterfactual tradeoff matrix comparing the selected pattern with alternatives
+            </caption>
+            <thead className="sr-only">
+              <tr>
+                <th scope="col">Pattern</th>
+                <th scope="col">Why not selected</th>
+                <th scope="col">When to switch</th>
+              </tr>
+            </thead>
+            <tbody className="flex flex-col gap-2">
+              <tr className="block border border-hairline bg-obsidian/50 p-2.5">
+                <th scope="row" className="flex flex-wrap items-center justify-between gap-2 font-normal text-bone">
+                  <PlainText className="break-words font-semibold" text={l3.topology_pattern} />
+                  <span className="border border-verified px-1.5 py-0.5 text-xs font-semibold uppercase text-verified">
+                    Selected
+                  </span>
+                </th>
+                <td className="mt-1 block text-xs text-muted">
+                  Why not selected: <NotApplicable />
+                </td>
+                <td className="mt-0.5 block text-xs text-muted">
+                  When to switch: <NotApplicable />
+                </td>
+              </tr>
+              {l3.alternatives.map((a, i) => (
+                <tr key={i} className="block border border-hairline p-2.5">
+                  <th scope="row" className="block font-semibold text-bone">
+                    <PlainText className="break-words" text={a.pattern_name} />
                   </th>
-                  <th scope="col" className="border border-hairline p-2 text-xs font-semibold text-muted">
-                    Why not selected
-                  </th>
-                  <th scope="col" className="border border-hairline p-2 text-xs font-semibold text-muted">
-                    When to switch
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <th scope="row" className="border border-hairline p-2 align-top font-normal text-bone">
-                    <PlainText className="break-words" text={l3.topology_pattern} />{' '}
-                    <span className="border border-hairline px-1 text-xs font-semibold uppercase text-bone">
-                      Selected
-                    </span>
-                  </th>
-                  <td className="border border-hairline p-2 align-top">
-                    <NotApplicable />
+                  <td className="mt-1.5 block">
+                    <span className="block text-xs text-muted">Why not selected</span>
+                    <PlainText className="mt-0.5 block break-words text-bone" text={a.why_not_chosen} />
                   </td>
-                  <td className="border border-hairline p-2 align-top">
-                    <NotApplicable />
+                  <td className="mt-1.5 block">
+                    <span className="block text-xs text-muted">When to switch</span>
+                    <PlainText className="mt-0.5 block break-words text-bone" text={a.when_to_switch} />
                   </td>
                 </tr>
-                {l3.alternatives.map((a, i) => (
-                  <tr key={i}>
-                    <th scope="row" className="border border-hairline p-2 align-top font-normal text-bone">
-                      <PlainText className="break-words" text={a.pattern_name} />
-                    </th>
-                    <td className="border border-hairline p-2 align-top text-bone">
-                      <PlainText text={a.why_not_chosen} />
-                    </td>
-                    <td className="border border-hairline p-2 align-top text-bone">
-                      <PlainText text={a.when_to_switch} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </table>
         )}
       </section>
 

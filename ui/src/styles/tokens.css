@@ -15,3 +15,20 @@
   --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
+
+/* Live Kiro / VS Code theme sync (active only inside Kiro Webview). */
+body.vscode-dark,
+body.vscode-light,
+body.vscode-high-contrast {
+  --color-obsidian: var(--vscode-editor-background, #09090b);
+  --color-surface: var(--vscode-sideBar-background, #111113);
+  --color-bone: var(--vscode-editor-foreground, #f4f4f5);
+  --color-muted: var(--vscode-descriptionForeground, #a1a1aa);
+  --color-hairline: var(--vscode-panel-border, var(--vscode-widget-border, #27272a));
+  --color-crimson: var(--vscode-errorForeground, #dc2626);
+  --color-signal: var(--vscode-focusBorder, #ef4444);
+  --color-verified: var(--vscode-testing-iconPassed, #10b981);
+  --color-stale: var(--vscode-editorWarning-foreground, #f59e0b);
+  --font-sans: var(--vscode-font-family, Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif);
+  --font-mono: var(--vscode-editor-font-family, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+}

@@ -158,3 +158,26 @@
     transition: none !important;
   }
 }
+
+/* Standalone Web "Costume Contest" forensic surgical atmosphere (disabled inside Kiro IDE). */
+@keyframes ecg-sweep {
+  0% { stroke-dashoffset: 96; }
+  100% { stroke-dashoffset: 0; }
+}
+
+.ecg-trace {
+  stroke-dasharray: 48 48;
+  animation: ecg-sweep 2.4s linear infinite;
+}
+
+body:not(.vscode-dark):not(.vscode-light):not(.vscode-high-contrast) #app-root {
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(220, 38, 38, 0.08), transparent 58%),
+    linear-gradient(to right, rgba(220, 38, 38, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(220, 38, 38, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 32px 32px, 32px 32px;
+}
+
+body:not(.vscode-dark):not(.vscode-light):not(.vscode-high-contrast) [role="dialog"] {
+  box-shadow: 0 0 36px rgba(220, 38, 38, 0.16), 0 12px 32px rgba(0, 0, 0, 0.65);
+}
