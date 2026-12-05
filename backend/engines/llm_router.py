@@ -308,7 +308,6 @@ class LLMRouter:
         except LLMRouterError:
             raise
         except Exception as exc:
-            logger.warning("gemini sdk detail: status=%s message=%s", getattr(exc, "status", None), str(getattr(exc, "message", exc))[:300])
             raise _map_sdk_error("gemini", exc) from None
         finally:
             await _close_quietly(client)

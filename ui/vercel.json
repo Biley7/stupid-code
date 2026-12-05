@@ -3,11 +3,11 @@
   "rewrites": [
     {
       "source": "/health",
-      "destination": "https://stupid-code-api.onrender.com/health"
+      "destination": "https://stupid-code.onrender.com/health"
     },
     {
       "source": "/api/:path*",
-      "destination": "https://stupid-code-api.onrender.com/api/:path*"
+      "destination": "https://stupid-code.onrender.com/api/:path*"
     }
   ]
 }
