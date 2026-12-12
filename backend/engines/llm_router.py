@@ -177,6 +177,8 @@ class LLMSettings(BaseSettings):
     llm_provider: str = Field("mock", validation_alias="LLM_PROVIDER")
     gemini_api_key: SecretStr = Field(SecretStr(""), validation_alias="GEMINI_API_KEY")
     gemini_model: str = Field("gemini-2.5-flash", validation_alias="GEMINI_MODEL")
+    # Comma-separated model names tried in order after ``gemini_model`` on transient errors.
+    gemini_fallback_models: str = Field("", validation_alias="GEMINI_FALLBACK_MODELS")
     ollama_base_url: str = Field("http://localhost:11434/v1", validation_alias="OLLAMA_BASE_URL")
     ollama_model: str = Field("qwen3.5", validation_alias="OLLAMA_MODEL")
 
@@ -286,25 +288,24 @@ class LLMRouter:
                 response_mime_type="application/json",
                 response_schema=_gemini_schema(response_model),
             )
-            for attempt in range(1, _GEMINI_ATTEMPTS + 1):
+            models = _gemini_model_chain(
+                self._settings.gemini_model, self._settings.gemini_fallback_models
+            )
+            response: Any = None
+            for index, model in enumerate(models):
                 try:
-                    response = await asyncio.wait_for(
-                        asyncio.to_thread(
-                            client.models.generate_content,
-                            model=self._settings.gemini_model,
-                            contents=user_prompt,
-                            config=config,
-                        ),
-                        _PROVIDER_TIMEOUT_SECONDS,
+                    response = await self._call_gemini_model(
+                        client, model, user_prompt, config
                     )
                     break
                 except Exception as exc:
                     status = _transient_status(exc)
-                    if status is None or attempt == _GEMINI_ATTEMPTS:
+                    if status is None or index == len(models) - 1:
                         raise
-                    delay = _GEMINI_RETRY_DELAYS[attempt - 1]
-                    _log_retry("gemini", exc, status, attempt, delay)
-                    await asyncio.sleep(delay)
+                    logger.warning(
+                        "llm router fallback: provider=gemini category=transient status=%s",
+                        status,
+                    )
         except LLMRouterError:
             raise
         except Exception as exc:
@@ -319,6 +320,30 @@ class LLMRouter:
         if parsed is None:
             raise _provider_error("gemini", "validation", "parsing or validation failed")
         return parsed
+
+    async def _call_gemini_model(
+        self, client: Any, model: str, user_prompt: str, config: Any
+    ) -> Any:
+        """Call one Gemini model, retrying transient HTTP errors up to ``_GEMINI_ATTEMPTS``."""
+        for attempt in range(1, _GEMINI_ATTEMPTS + 1):
+            try:
+                return await asyncio.wait_for(
+                    asyncio.to_thread(
+                        client.models.generate_content,
+                        model=model,
+                        contents=user_prompt,
+                        config=config,
+                    ),
+                    _PROVIDER_TIMEOUT_SECONDS,
+                )
+            except Exception as exc:
+                status = _transient_status(exc)
+                if status is None or attempt == _GEMINI_ATTEMPTS:
+                    raise
+                delay = _GEMINI_RETRY_DELAYS[attempt - 1]
+                _log_retry("gemini", exc, status, attempt, delay)
+                await asyncio.sleep(delay)
+        raise AssertionError("unreachable")  # pragma: no cover
 
     async def _generate_ollama(
         self, system_prompt: str, user_prompt: str, response_model: type[T]
@@ -379,8 +404,8 @@ class LLMRouter:
 _PROVIDER_TIMEOUT_SECONDS = 60
 _GEMINI_TIMEOUT_MS = 60_000
 _OLLAMA_ATTEMPTS = 2  # the first call plus exactly one retry
-_GEMINI_ATTEMPTS = 3  # the first call plus at most two retries on transient HTTP errors
-_GEMINI_RETRY_DELAYS: tuple[float, ...] = (1.0, 2.0)  # sleep before retry 1 and retry 2
+_GEMINI_ATTEMPTS = 2  # per model: the first call plus one retry on transient HTTP errors
+_GEMINI_RETRY_DELAYS: tuple[float, ...] = (1.0, 2.0)  # backoff before retry 1 and retry 2
 _TRANSIENT_STATUS_CODES: frozenset[int] = frozenset({429, 500, 503})
 # google-genai raises ``errors.APIError`` (subclasses ``ClientError``/``ServerError``) with an
 # integer HTTP ``code``. Matching on the class name keeps the SDK import lazy.
@@ -532,6 +557,15 @@ def _map_sdk_error(provider: str, exc: BaseException) -> LLMRouterError:
         error_type=error_type,
         status_code=_http_status(exc),
     )
+
+
+def _gemini_model_chain(primary: str, fallbacks: str) -> list[str]:
+    """``primary`` then the comma-separated ``fallbacks``: stripped, blanks and repeats dropped."""
+    chain: list[str] = []
+    for name in (primary.strip(), *(item.strip() for item in fallbacks.split(","))):
+        if name and name not in chain:
+            chain.append(name)
+    return chain
 
 
 def _http_status(exc: BaseException) -> int | None:

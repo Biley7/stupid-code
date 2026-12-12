@@ -2,7 +2,7 @@
   "name": "stupid-code-kiro",
   "displayName": "Stupid Code \u2014 Code Autopsy",
   "description": "Native Kiro IDE Code Autopsy: Tree-sitter AST graph, Vital Organs, L1/L2/L3 lenses, and Exorcism Checks with live Kiro theme sync.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "biley7",
   "license": "MIT",
   "homepage": "https://stupid-code.vercel.app",
@@ -26,7 +26,7 @@
       "properties": {
         "stupidCode.backendUrl": {
           "type": "string",
-          "default": "https://stupid-code-api.onrender.com",
+          "default": "https://stupid-code.onrender.com",
           "description": "Base URL of the Stupid Code backend. Defaults to the hosted Cloud API. Set it to http://127.0.0.1:8000 to use a local backend with Ollama; the extension then starts the workspace's .venv uvicorn automatically if it is not already running."
         }
       }

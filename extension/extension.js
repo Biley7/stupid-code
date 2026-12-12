@@ -3,7 +3,7 @@ const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
 
-const DEFAULT_BACKEND_URL = 'https://stupid-code-api.onrender.com';
+const DEFAULT_BACKEND_URL = 'https://stupid-code.onrender.com';
 let panel = null;
 let backendProc = null;
 let statusBar = null;

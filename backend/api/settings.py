@@ -18,6 +18,7 @@ ALLOW_LOCAL_INGEST_VAR = "ALLOW_LOCAL_INGEST"
 GITHUB_RATE_LIMIT_VAR = "STUPID_CODE_GITHUB_RATE_LIMIT"
 GITHUB_RATE_WINDOW_VAR = "STUPID_CODE_GITHUB_RATE_WINDOW_SECONDS"
 CREW_SECRET_VAR = "KIRO_CREW_SECRET"
+GEMINI_FALLBACK_MODELS_VAR = "GEMINI_FALLBACK_MODELS"
 
 DEFAULT_CORS_ORIGINS: tuple[str, ...] = (
     "http://localhost:5173",
@@ -54,6 +55,7 @@ class ApiSettings:
     github_rate_limit: int = DEFAULT_GITHUB_RATE_LIMIT
     github_rate_window_seconds: int = DEFAULT_GITHUB_RATE_WINDOW_SECONDS
     crew_secret: str | None = field(default=None, repr=False)
+    gemini_fallback_models: tuple[str, ...] = ()
 
 
 def _parse_cors_origins(raw: str | None) -> tuple[str, ...]:
@@ -63,6 +65,12 @@ def _parse_cors_origins(raw: str | None) -> tuple[str, ...]:
     if "*" in origins:
         raise ConfigurationError(CORS_ORIGINS_VAR)
     return origins
+
+
+def _parse_model_list(raw: str | None) -> tuple[str, ...]:
+    if raw is None:
+        return ()
+    return tuple(entry.strip() for entry in raw.split(",") if entry.strip())
 
 
 def _parse_allow_local_ingest(raw: str | None) -> bool:
@@ -106,6 +114,7 @@ def load_api_settings(environ: Mapping[str, str] | None = None) -> ApiSettings:
             MAX_GITHUB_RATE_WINDOW_SECONDS,
         ),
         crew_secret=secret if secret else None,
+        gemini_fallback_models=_parse_model_list(env.get(GEMINI_FALLBACK_MODELS_VAR)),
     )
 
 
@@ -116,6 +125,7 @@ __all__ = [
     "CREW_SECRET_VAR",
     "ConfigurationError",
     "DEFAULT_CORS_ORIGINS",
+    "GEMINI_FALLBACK_MODELS_VAR",
     "GITHUB_RATE_LIMIT_VAR",
     "GITHUB_RATE_WINDOW_VAR",
     "load_api_settings",
