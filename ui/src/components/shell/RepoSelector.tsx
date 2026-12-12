@@ -12,9 +12,11 @@ import { StateBlock } from '../shared/StateBlock';
 export interface RepoSelectorProps {
   /** Invoked by the Ingest action of the empty state. */
   onIngest?: () => void;
+  /** Render the empty-state Ingest action. A host that already shows its own Ingest button passes false. */
+  showEmptyIngest?: boolean;
 }
 
-export function RepoSelector({ onIngest }: RepoSelectorProps) {
+export function RepoSelector({ onIngest, showEmptyIngest = true }: RepoSelectorProps) {
   const { repos, reload } = useRepos({ autoload: false }); // DataLoader owns the single list load.
   const { repoId } = useAppState();
   const snapshotStatus = useDataState().snapshot.status;
@@ -77,13 +79,15 @@ export function RepoSelector({ onIngest }: RepoSelectorProps) {
     body = (
       <div className="flex items-center gap-2">
         <StateBlock variant="empty" label="No repositories ingested" className="p-0" />
-        <button
-          type="button"
-          onClick={() => onIngest?.()}
-          className="rounded-sm border border-hairline px-2 py-1 text-sm text-bone"
-        >
-          Ingest
-        </button>
+        {showEmptyIngest ? (
+          <button
+            type="button"
+            onClick={() => onIngest?.()}
+            className="rounded-sm border border-hairline px-2 py-1 text-sm text-bone"
+          >
+            Ingest
+          </button>
+        ) : null}
       </div>
     );
   } else {

@@ -2,7 +2,7 @@
   "name": "stupid-code-kiro",
   "displayName": "Stupid Code \u2014 Code Autopsy",
   "description": "Native Kiro IDE Code Autopsy: Tree-sitter AST graph, Vital Organs, L1/L2/L3 lenses, and Exorcism Checks with live Kiro theme sync.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "publisher": "biley7",
   "license": "MIT",
   "homepage": "https://stupid-code.vercel.app",
